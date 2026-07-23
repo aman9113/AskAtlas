@@ -1,0 +1,18 @@
+{
+  "name": "ask-atlas",
+  "version": "1.0.0",
+  "description": "Find the questions people ask about your business — across Reddit and AI answer engines.",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node --env-file=.env server.js",
+    "dev": "node --env-file=.env server.js",
+    "gmail-help": "node scripts/gmail-help.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "express": "^4.19.2",
+    "nodemailer": "^9.0.3"
+  }
+}

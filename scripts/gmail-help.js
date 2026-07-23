@@ -1,0 +1,18 @@
+console.log('Gmail setup for Ask Atlas');
+console.log('');
+console.log('1. Create an App Password in your Google account:');
+console.log('   https://myaccount.google.com/apppasswords');
+console.log('');
+console.log('2. In PowerShell, run these commands before starting the app:');
+console.log('$env:SMTP_HOST="smtp.gmail.com"');
+console.log('$env:SMTP_PORT="587"');
+console.log('$env:SMTP_USER="your_email@gmail.com"');
+console.log('$env:SMTP_PASS="your_16_character_app_password"');
+console.log('$env:MAIL_FROM="your_email@gmail.com"');
+console.log('');
+console.log('3. Start the app:');
+console.log('node server.js');
+console.log('');
+console.log('4. Then use the website and submit the email form.');
+console.log('');
+console.log('Note: Gmail requires an App Password, not your normal login password.');

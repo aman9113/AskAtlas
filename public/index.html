@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ask Atlas — Find what people are really asking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0B0E14;
+    --surface: #131826;
+    --surface-raised: #1B2233;
+    --border: #262E42;
+    --text: #EDEFF4;
+    --text-dim: #8A93A8;
+    --amber: #E8A33D;
+    --teal: #3FB8AF;
+
+    --c-reddit: #FF6B4A;
+    --c-chatgpt: #6FE3B0;
+    --c-gemini: #7C9CFF;
+    --c-ai-overview: #F2C14E;
+    --c-claude: #C98BFF;
+    --c-perplexity: #4FD1C5;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'IBM Plex Sans',system-ui,sans-serif;
+    margin:0;
+    -webkit-font-smoothing:antialiased;
+  }
+  .display{ font-family:'Fraunces', serif; }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+
+  .app{
+    max-width:1180px;
+    margin:0 auto;
+    padding:32px 20px 80px;
+  }
+
+  /* header */
+  header.top{
+    display:flex; align-items:baseline; justify-content:space-between;
+    margin-bottom:36px; flex-wrap:wrap; gap:12px;
+  }
+  .wordmark{ font-size:1.15rem; font-weight:600; letter-spacing:0.02em; }
+  .wordmark span{ color:var(--amber); }
+  .tagline{ color:var(--text-dim); font-size:0.85rem; }
+
+  h1.hero{
+    font-size:clamp(2rem, 4vw, 3rem);
+    line-height:1.08;
+    font-weight:600;
+    margin:0 0 14px;
+    max-width:20ch;
+  }
+  h1.hero em{ font-style:normal; color:var(--amber); }
+  .sub{ color:var(--text-dim); font-size:1.05rem; max-width:52ch; }
+
+  .hero-layout{
+    display:grid;
+    grid-template-columns:minmax(0, 1.15fr) minmax(320px, 0.85fr);
+    gap:24px;
+    align-items:start;
+    margin-bottom:36px;
+  }
+  .hero-panel{ align-self:stretch; }
+
+  /* console layout */
+  .console{
+    display:grid;
+    grid-template-columns: 1fr;
+    gap:24px;
+    align-items:start;
+  }
+  @media (max-width: 860px){
+    .hero-layout{ grid-template-columns: 1fr; }
+    .console{ grid-template-columns: 1fr; }
+  }
+
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:22px;
+  }
+
+  label.field-label{
+    display:block; font-size:0.8rem; text-transform:uppercase; letter-spacing:0.08em;
+    color:var(--text-dim); margin-bottom:8px;
+  }
+  .hint{ color:var(--text-dim); font-size:0.8rem; margin-top:6px; }
+
+  input[type=text], input[type=email]{
+    width:100%;
+    background:var(--surface-raised);
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:13px 14px;
+    border-radius:9px;
+    font-size:1rem;
+    font-family:inherit;
+  }
+  input:focus{ outline:none; border-color:var(--amber); box-shadow:0 0 0 3px rgba(232,163,61,0.15); }
+  input::placeholder{ color:var(--text-dim); }
+
+  .autocomplete-wrap{ position:relative; }
+  #autocomplete{
+    position:absolute; top:calc(100% + 6px); left:0; right:0; z-index:20;
+    background:var(--surface-raised); border:1px solid var(--border); border-radius:9px;
+    overflow:hidden;
+  }
+  #autocomplete .opt{
+    padding:11px 14px; cursor:pointer; font-size:0.92rem; color:var(--text-dim);
+    border-bottom:1px solid var(--border); display:flex; justify-content:space-between;
+  }
+  #autocomplete .opt:last-child{ border-bottom:none; }
+  #autocomplete .opt:hover{ background:var(--surface); color:var(--text); }
+  .hidden{ display:none !important; }
+
+  .btn{
+    width:100%; margin-top:14px;
+    background:var(--amber); color:#191204; border:none;
+    font-weight:600; font-size:1rem; padding:13px 18px; border-radius:9px;
+    cursor:pointer; transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover:not(:disabled){ transform:translateY(-1px); box-shadow:0 6px 20px rgba(232,163,61,0.25); }
+  .btn:disabled{ opacity:0.5; cursor:not-allowed; }
+  .btn-ghost{
+    background:transparent; border:1px solid var(--border); color:var(--text);
+  }
+  .btn-ghost:hover:not(:disabled){ border-color:var(--amber); box-shadow:none; }
+
+  .hero-cta{
+    margin-top:18px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .hero-cta a{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    padding:10px 14px;
+    border-radius:999px;
+    text-decoration:none;
+    font-weight:600;
+    font-size:0.92rem;
+    border:1px solid var(--border);
+    color:var(--text);
+    background:rgba(255,255,255,0.03);
+  }
+  .hero-cta a.primary{
+    background:var(--amber);
+    color:#191204;
+    border-color:var(--amber);
+  }
+  .contact-card{
+    margin-top:18px;
+    padding:16px 18px;
+    border-radius:12px;
+    background:linear-gradient(135deg, rgba(232,163,61,0.16), rgba(63,184,175,0.12));
+    border:1px solid var(--border);
+  }
+  .contact-card h3{ margin:0 0 8px; font-size:1rem; }
+  .contact-card p{ margin:4px 0; color:var(--text-dim); font-size:0.95rem; }
+  .contact-card a{ color:var(--text); text-decoration:none; }
+  .contact-card a:hover{ color:var(--amber); }
+
+  /* signature element: source spectrum */
+  .spectrum{ margin-top:26px; }
+  .spectrum-title{ font-size:0.78rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-dim); margin-bottom:12px; }
+  .spectrum-row{ display:flex; align-items:center; gap:10px; margin-bottom:9px; }
+  .spectrum-dot{ width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .spectrum-label{ font-size:0.82rem; width:98px; flex-shrink:0; color:var(--text-dim); }
+  .spectrum-track{ flex:1; height:6px; background:var(--surface-raised); border-radius:4px; overflow:hidden; }
+  .spectrum-fill{ height:100%; border-radius:4px; width:0%; transition:width 1s cubic-bezier(.2,.8,.2,1); }
+  .spectrum-count{ font-size:0.78rem; color:var(--text-dim); width:26px; text-align:right; }
+
+  /* feed */
+  .feed-header{ display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+  .feed-header h2{ font-size:1.3rem; margin:0; font-weight:600; }
+  .tag{ font-size:0.72rem; padding:4px 10px; border-radius:99px; border:1px solid var(--border); color:var(--text-dim); }
+  .tag.live{ color:var(--teal); border-color:var(--teal); }
+
+  .q-card{
+    background:var(--surface-raised);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:16px 18px;
+    margin-bottom:10px;
+    display:flex; gap:14px; align-items:flex-start;
+  }
+  .q-idx{
+    font-family:'IBM Plex Mono',monospace; color:var(--amber); font-size:0.85rem;
+    width:26px; flex-shrink:0; padding-top:2px;
+  }
+  .q-text{ font-weight:500; font-size:1rem; line-height:1.4; }
+  .q-intent{ color:var(--text-dim); font-size:0.85rem; margin-top:5px; }
+
+  .locked-wrap{ position:relative; }
+  .locked{ filter:blur(6px); pointer-events:none; user-select:none; }
+  .locked-badge{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  }
+  .locked-badge span{
+    background:rgba(11,14,20,0.85); border:1px solid var(--border);
+    padding:9px 18px; border-radius:99px; font-size:0.9rem; color:var(--text-dim);
+  }
+
+  .gate{
+    background:linear-gradient(135deg, rgba(232,163,61,0.10), rgba(63,184,175,0.10));
+    border:1px solid var(--border);
+    border-radius:14px; padding:26px; margin:20px 0; text-align:center;
+  }
+  .gate h3{ margin:0 0 6px; font-size:1.35rem; }
+  .gate p{ color:var(--text-dim); margin:0 0 18px; }
+  .gate form{ max-width:380px; margin:0 auto; }
+  .consent{ display:flex; gap:10px; align-items:flex-start; text-align:left; margin-top:12px; font-size:0.8rem; color:var(--text-dim); }
+  .consent input{ width:auto; margin-top:3px; }
+
+  /* AI prompts panel */
+  .ai-grid{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px;
+  }
+  .engine-card{
+    background:var(--surface-raised); border:1px solid var(--border); border-radius:10px; padding:16px;
+  }
+  .engine-head{ display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .engine-dot{ width:9px; height:9px; border-radius:50%; }
+  .engine-name{ font-weight:600; font-size:0.92rem; }
+  .engine-card ul{ margin:0; padding-left:0; list-style:none; }
+  .engine-card li{
+    font-size:0.85rem; color:var(--text-dim); padding:6px 0; border-top:1px solid var(--border);
+  }
+  .engine-card li:first-child{ border-top:none; }
+  .sim-note{ font-size:0.72rem; color:var(--text-dim); margin-top:18px; line-height:1.5; }
+  .sim-note strong{ color:var(--text); }
+
+  .live-answer{
+    margin-top:16px; padding:16px; border-radius:10px;
+    background:var(--surface-raised); border:1px solid var(--teal);
+  }
+  .live-answer .who{ color:var(--teal); font-size:0.78rem; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px; }
+
+  /* loading */
+  .scanner{ text-align:center; padding:40px 20px; }
+  .scanner-bars{ display:flex; gap:5px; justify-content:center; height:34px; align-items:flex-end; margin-bottom:18px; }
+  .scanner-bars i{
+    display:block; width:6px; background:var(--amber); border-radius:3px;
+    animation: bounce 1.1s ease-in-out infinite;
+  }
+  .scanner-bars i:nth-child(1){ height:14px; animation-delay:0s; }
+  .scanner-bars i:nth-child(2){ height:26px; animation-delay:.12s; }
+  .scanner-bars i:nth-child(3){ height:34px; animation-delay:.24s; }
+  .scanner-bars i:nth-child(4){ height:20px; animation-delay:.36s; }
+  .scanner-bars i:nth-child(5){ height:28px; animation-delay:.48s; }
+  @keyframes bounce{ 0%,100%{ transform:scaleY(0.4); opacity:.6; } 50%{ transform:scaleY(1); opacity:1; } }
+  .scanner p{ color:var(--text-dim); font-size:0.95rem; }
+
+  .error-box{
+    border:1px solid #7A3B3B; background:rgba(122,59,59,0.12); color:#F4A9A9;
+    border-radius:10px; padding:16px; text-align:center;
+  }
+
+  footer{ margin-top:60px; color:var(--text-dim); font-size:0.78rem; text-align:center; }
+  footer a{ color:var(--text-dim); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="wordmark">Ask<span>Atlas</span></div>
+    <div class="tagline">Map the questions your customers are already asking</div>
+  </header>
+
+  <div class="hero-layout">
+    <div>
+      <h1 class="hero">Somewhere out there, someone is already asking about <em>your business</em>.</h1>
+      <p class="sub">Type in what you do. We'll map the real questions circulating on Reddit, and show you the kinds of prompts people run through ChatGPT, Gemini, Google AI Overviews, Claude, and Perplexity when they're in your niche.</p>
+    </div>
+
+    <div class="panel hero-panel">
+      <label class="field-label">What do you do or sell?</label>
+      <div class="autocomplete-wrap">
+        <input type="text" id="businessInput" placeholder="e.g. roof repair, dog training, tax prep" autocomplete="off">
+        <div id="autocomplete" class="hidden"></div>
+      </div>
+      <p class="hint">Be specific — "wedding photography" beats "photographer."</p>
+      <button class="btn" id="searchBtn" onclick="search()">Scan for questions</button>
+
+      <div class="hero-cta">
+        <a class="primary" href="tel:+917355069113">Call now: +91 73550 69113</a>
+        <a href="mailto:amansinghajay222@gmail.com">Email me</a>
+        <a href="https://www.linkedin.com/in/aman-singh-seo-expert-india/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      </div>
+
+      <div class="spectrum" id="spectrum">
+        <div class="spectrum-title">Source spectrum</div>
+        <div id="spectrumRows"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="console">
+    <div id="main">
+      <div class="panel" style="text-align:center; color:var(--text-dim);" id="emptyState">
+        Enter a niche on the left to start scanning.
+      </div>
+
+      <div id="loading" class="panel scanner hidden">
+        <div class="scanner-bars"><i></i><i></i><i></i><i></i><i></i></div>
+        <p id="loadingText">Scanning Reddit and mapping AI search prompts…</p>
+      </div>
+
+      <div id="error" class="error-box hidden"></div>
+
+      <div id="results" class="hidden">
+        <div class="panel" style="margin-bottom:18px;">
+          <div class="feed-header">
+            <h2>Preview</h2>
+            <span class="tag" id="cacheTag" style="display:none;">Instant — cached</span>
+          </div>
+          <div id="previewQuestions"></div>
+        </div>
+
+        <div class="gate" id="emailGate">
+          <h3>Get the full map — all 40 questions</h3>
+          <p>We'll send the complete question list and AI-prompt breakdown to your inbox.</p>
+          <form id="emailForm">
+            <input type="email" id="emailInput" placeholder="you@business.com" required>
+            <label class="consent">
+              <input type="checkbox" id="consentCheckbox" required>
+              <span>I agree to receive occasional emails from Ask Atlas. Unsubscribe anytime.</span>
+            </label>
+            <button type="submit" class="btn">Send me everything</button>
+          </form>
+        </div>
+
+        <div class="gate hidden" id="emailSuccess">
+          <h3>Sent — check <span id="confirmedEmail"></span></h3>
+          <p>Didn't get it? Check spam, or try another address.</p>
+        </div>
+
+        <div class="locked-wrap" id="blurredPreview">
+          <div class="panel locked">
+            <div class="q-card"><div class="q-idx">01</div><div><div class="q-text">Locked question preview</div></div></div>
+            <div class="q-card"><div class="q-idx">02</div><div><div class="q-text">Locked question preview</div></div></div>
+            <div class="q-card"><div class="q-idx">03</div><div><div class="q-text">Locked question preview</div></div></div>
+          </div>
+          <div class="locked-badge"><span id="lockedCount">+ 37 more locked</span></div>
+        </div>
+
+        <div id="fullResults" class="hidden">
+          <div class="panel" style="margin-bottom:18px;">
+            <h2 style="margin-top:0;">All questions</h2>
+            <div id="fullQuestionsList"></div>
+          </div>
+
+          <div class="panel" style="margin-bottom:18px;" id="aiPanel">
+            <div class="feed-header"><h2>What people ask AI engines</h2></div>
+            <div class="ai-grid" id="aiGrid"></div>
+            <div class="sim-note" id="simNote"></div>
+            <div id="liveClaudeBox"></div>
+          </div>
+
+          <div class="panel" style="margin-bottom:18px;" id="bonusSection">
+            <h2 style="margin-top:0; font-size:1.1rem;">Bonus topic ideas</h2>
+            <div id="bonusTopics" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+          </div>
+
+          <div class="panel" id="subredditsSection">
+            <h2 style="margin-top:0; font-size:1.1rem;">Subreddits to monitor</h2>
+            <div id="subredditsList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="contact-card" style="margin:24px 0 12px;">
+    <h3>Need a custom SEO strategy?</h3>
+    <p>Let’s turn these insights into content, rankings, and leads.</p>
+    <p><a href="mailto:amansinghajay222@gmail.com">amansinghajay222@gmail.com</a></p>
+    <p><a href="tel:+917355069113">+91 73550 69113</a></p>
+  </div>
+
+  <footer>
+    <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px 16px; margin-bottom:8px;">
+      <a href="tel:+917355069113">Call now: +91 73550 69113</a>
+      <a href="mailto:amansinghajay222@gmail.com">Email me</a>
+      <a href="https://www.linkedin.com/in/aman-singh-seo-expert-india/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+    </div>
+    <div>
+      &copy; 2026 Ask Atlas. Reddit data and AI-engine prompts shown here are illustrative — see the note in the AI panel for details. &middot; <a href="http://localhost:3000/#">Terms &amp; Privacy</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+function escapeHtml(t){ const d=document.createElement('div'); d.textContent=t; return d.innerHTML; }
+
+async function parseJsonResponse(response){
+  const text = await response.text();
+  if(!text) return null;
+  try{
+    return JSON.parse(text);
+  } catch (e){
+    throw new Error('The server returned an empty or invalid JSON response.');
+  }
+}
+
+let currentQuery = '';
+let pollInterval = null;
+let pollAttempts = 0;
+const MAX_POLL = 30;
+let latestResult = null;
+
+const CHANNELS = [
+  { key:'reddit', label:'Reddit', varc:'--c-reddit' },
+  { key:'chatgpt', label:'ChatGPT', varc:'--c-chatgpt' },
+  { key:'gemini', label:'Gemini', varc:'--c-gemini' },
+  { key:'ai_overview', label:'AI Overview', varc:'--c-ai-overview' },
+  { key:'claude', label:'Claude', varc:'--c-claude' },
+  { key:'perplexity', label:'Perplexity', varc:'--c-perplexity' },
+];
+
+function cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+function renderSpectrum(counts){
+  const wrap = document.getElementById('spectrumRows');
+  wrap.innerHTML = '';
+  const max = Math.max(...Object.values(counts), 1);
+  CHANNELS.forEach(c => {
+    const val = counts[c.key] || 0;
+    const pct = Math.round((val/max)*100);
+    const color = cssVar(c.varc);
+    const row = document.createElement('div');
+    row.className = 'spectrum-row';
+    row.innerHTML = `
+      <span class="spectrum-dot" style="background:${color}"></span>
+      <span class="spectrum-label">${c.label}</span>
+      <span class="spectrum-track"><span class="spectrum-fill" style="background:${color}" data-pct="${pct}"></span></span>
+      <span class="spectrum-count mono">${val}</span>
+    `;
+    wrap.appendChild(row);
+  });
+  requestAnimationFrame(() => {
+    document.querySelectorAll('.spectrum-fill').forEach(el => {
+      el.style.width = el.dataset.pct + '%';
+    });
+  });
+}
+
+async function search(){
+  const business = document.getElementById('businessInput').value.trim();
+  if(!business){ alert('Tell us what your business does first.'); return; }
+  currentQuery = business;
+
+  const btn = document.getElementById('searchBtn');
+  btn.disabled = true; btn.textContent = 'Scanning…';
+  document.getElementById('emptyState').classList.add('hidden');
+  document.getElementById('loading').classList.remove('hidden');
+  document.getElementById('results').classList.add('hidden');
+  document.getElementById('error').classList.add('hidden');
+
+  document.getElementById('emailGate').classList.remove('hidden');
+  document.getElementById('blurredPreview').classList.remove('hidden');
+  document.getElementById('fullResults').classList.add('hidden');
+  document.getElementById('emailSuccess').classList.add('hidden');
+  document.getElementById('emailInput').value = '';
+  document.getElementById('consentCheckbox').checked = false;
+  const emailBtn = document.querySelector('#emailForm button');
+  emailBtn.disabled = false; emailBtn.textContent = 'Send me everything';
+
+  try{
+    const r = await fetch('/api/search', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ business })
+    });
+    const data = await parseJsonResponse(r);
+    if(!r.ok) throw new Error((data && data.error) || 'Something went wrong.');
+
+    if(data.status === 'complete'){
+      finishSearch(data, btn);
+    } else if(data.status === 'queued'){
+      startPolling(business, btn);
+    } else {
+      throw new Error(data.error || 'Something went wrong.');
+    }
+  } catch(err){
+    showError(err.message, btn);
+  }
+}
+
+function startPolling(business, btn){
+  pollAttempts = 0;
+  if(pollInterval) clearInterval(pollInterval);
+  pollInterval = setInterval(async () => {
+    pollAttempts++;
+    if(pollAttempts >= MAX_POLL){
+      clearInterval(pollInterval); pollInterval = null;
+      showError('This is taking longer than expected. Please try again.', btn);
+      return;
+    }
+    try{
+      const r = await fetch('/api/search-status', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ business })
+      });
+      const data = await parseJsonResponse(r);
+      if(data && data.status === 'complete' && data.questions){
+        clearInterval(pollInterval); pollInterval = null;
+        finishSearch(data, btn);
+      } else if(data.status === 'failed' || data.status === 'not_found'){
+        clearInterval(pollInterval); pollInterval = null;
+        showError(data.error || 'Search failed. Please try again.', btn);
+      }
+    } catch(e){ console.error(e); }
+  }, 900);
+}
+
+function showError(msg, btn){
+  document.getElementById('errorText');
+  const box = document.getElementById('error');
+  box.textContent = msg;
+  box.classList.remove('hidden');
+  document.getElementById('loading').classList.add('hidden');
+  btn.disabled = false; btn.textContent = 'Scan for questions';
+}
+
+function finishSearch(data, btn){
+  latestResult = data;
+  document.getElementById('loading').classList.add('hidden');
+  btn.disabled = false; btn.textContent = 'Scan for questions';
+  document.getElementById('results').classList.remove('hidden');
+
+  document.getElementById('cacheTag').style.display = data.cached ? 'inline-block' : 'none';
+
+  // spectrum: reddit count + per-engine prompt counts
+  const counts = { reddit: (data.questions||[]).length };
+  Object.entries(data.ai_prompts || {}).forEach(([k,v]) => { counts[k] = (v.prompts||[]).length; });
+  renderSpectrum(counts);
+
+  // preview (first 3)
+  const prev = document.getElementById('previewQuestions');
+  prev.innerHTML = '';
+  const qs = data.questions || [];
+  qs.slice(0,3).forEach((q,i) => {
+    prev.appendChild(qCard(q, i));
+  });
+  document.getElementById('lockedCount').textContent = `+ ${Math.max(0, qs.length-3)} more locked`;
+}
+
+function qCard(q, i){
+  const div = document.createElement('div');
+  div.className = 'q-card';
+  div.innerHTML = `
+    <div class="q-idx mono">${String(i+1).padStart(2,'0')}</div>
+    <div>
+      <div class="q-text">${escapeHtml(q.question||'')}</div>
+      ${q.search_intent ? `<div class="q-intent">${escapeHtml(q.search_intent)}</div>` : ''}
+    </div>
+  `;
+  return div;
+}
+
+function renderFullResults(){
+  if(!latestResult) return;
+  const list = document.getElementById('fullQuestionsList');
+  list.innerHTML = '';
+  (latestResult.questions||[]).forEach((q,i) => list.appendChild(qCard(q,i)));
+
+  // AI engine grid
+  const grid = document.getElementById('aiGrid');
+  grid.innerHTML = '';
+  CHANNELS.filter(c => c.key !== 'reddit').forEach(c => {
+    const eng = (latestResult.ai_prompts||{})[c.key];
+    if(!eng) return;
+    const card = document.createElement('div');
+    card.className = 'engine-card';
+    card.innerHTML = `
+      <div class="engine-head">
+        <span class="engine-dot" style="background:${cssVar(c.varc)}"></span>
+        <span class="engine-name">${eng.label}</span>
+      </div>
+      <ul>${(eng.prompts||[]).map(p => `<li>"${escapeHtml(p)}"</li>`).join('')}</ul>
+    `;
+    grid.appendChild(card);
+  });
+
+  document.getElementById('simNote').innerHTML =
+    '<strong>About these prompts:</strong> no AI provider makes real user queries public, so these are representative sample prompts generated for this niche — the same approach GEO/AEO tools use to estimate what an AI system might be asked, not captured real traffic.';
+
+  const liveBox = document.getElementById('liveClaudeBox');
+  liveBox.innerHTML = '';
+  if(latestResult.live_claude_answer){
+    liveBox.innerHTML = `
+      <div class="live-answer">
+        <div class="who">Live — actual Claude response</div>
+        <div>${escapeHtml(latestResult.live_claude_answer)}</div>
+      </div>`;
+  }
+
+  // bonus topics
+  const bonus = document.getElementById('bonusTopics');
+  bonus.innerHTML = (latestResult.bonus_topics||[]).map(t =>
+    `<span class="tag mono">${escapeHtml(t)}</span>`).join('');
+
+  // subreddits
+  const subs = document.getElementById('subredditsList');
+  subs.innerHTML = (latestResult.subreddits||[]).map(s =>
+    `<a class="tag mono" style="text-decoration:none;" href="https://reddit.com/r/${encodeURIComponent(s)}" target="_blank">r/${escapeHtml(s)}</a>`).join('');
+
+  document.getElementById('fullResults').classList.remove('hidden');
+}
+
+document.getElementById('emailForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('emailInput').value.trim();
+  const consent = document.getElementById('consentCheckbox').checked;
+  if(!email || !consent){ alert('Enter your email and agree to the terms.'); return; }
+
+  const btn = e.target.querySelector('button');
+  btn.disabled = true; btn.textContent = 'Sending…';
+
+  try{
+    await fetch('/api/capture-email', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ email, query: currentQuery })
+    });
+
+    document.getElementById('emailGate').classList.add('hidden');
+    document.getElementById('blurredPreview').classList.add('hidden');
+    document.getElementById('confirmedEmail').textContent = email;
+    document.getElementById('emailSuccess').classList.remove('hidden');
+    renderFullResults();
+  } catch(err){
+    alert('Something went wrong. Please try again.');
+    btn.disabled = false; btn.textContent = 'Send me everything';
+  }
+});
+
+document.getElementById('businessInput').addEventListener('keypress', (e) => {
+  if(e.key === 'Enter'){ hideAutocomplete(); search(); }
+});
+
+let acTimeout;
+const inputEl = document.getElementById('businessInput');
+const acEl = document.getElementById('autocomplete');
+inputEl.addEventListener('input', (e) => {
+  clearTimeout(acTimeout);
+  const q = e.target.value.trim();
+  if(q.length < 3){ hideAutocomplete(); return; }
+  acTimeout = setTimeout(() => fetchAutocomplete(q), 180);
+});
+async function fetchAutocomplete(q){
+  try{
+    const res = await fetch(`/api/autocomplete?q=${encodeURIComponent(q)}`);
+    const data = await parseJsonResponse(res);
+    if(data && data.suggestions && data.suggestions.length){
+      acEl.innerHTML = data.suggestions.map(s => {
+        const safe = escapeHtml(s);
+        return `<div class="opt" onclick="selectSuggestion('${safe.replace(/'/g,"&#39;")}')"><span>${safe}</span><span class="mono" style="opacity:.6;">instant</span></div>`;
+      }).join('');
+      acEl.classList.remove('hidden');
+    } else { hideAutocomplete(); }
+  } catch(e){ hideAutocomplete(); }
+}
+function hideAutocomplete(){ acEl.classList.add('hidden'); }
+function selectSuggestion(s){ inputEl.value = s; hideAutocomplete(); search(); }
+document.addEventListener('click', (e) => {
+  if(!e.target.closest('#businessInput') && !e.target.closest('#autocomplete')) hideAutocomplete();
+});
+</script>
+</body>
+</html>
